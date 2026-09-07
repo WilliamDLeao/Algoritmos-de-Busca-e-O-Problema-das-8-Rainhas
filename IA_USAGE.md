@@ -4,7 +4,7 @@ Preencha esta seção para toda ferramenta de IA generativa utilizada durante o 
 
 | Ferramenta | Finalidade | Arquivos/partes afetadas | Como o resultado foi verificado |
 |---|---|---|---|
-| Ex.: ChatGPT | Revisão textual do relatório | Seção 4 | Revisão manual pelos autores |
+| Gemini | Auxílio na Sintaxe da Criação da Classe Node | models.py | Implementação manual pelos autores e testes pelo terminal |
 
 ## Declaração
 

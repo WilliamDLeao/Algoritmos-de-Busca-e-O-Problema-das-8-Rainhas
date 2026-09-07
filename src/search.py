@@ -1,7 +1,9 @@
 from collections.abc import Callable
 
-from .models import SearchResult
+from .models import SearchResult, Node
 from .problem import WeightedGrid
+
+
 
 Heuristic = Callable[[tuple[int, int], tuple[int, int]], float]
 
@@ -12,7 +14,12 @@ def bfs(problem: WeightedGrid) -> SearchResult:
 
 
 def dfs(problem: WeightedGrid) -> SearchResult:
-    print('Teste')
+    node: Node = Node(problem.start, fronteira=[]) # instancia o nó inicial em S. Assim, nosso node.state == problem.starte, ou seja, o estado onde o nó está e onde está S. A estrutura de dados foi definida como uma pilha.
+    if problem.goal == node.state: # se nosso estado atual for o mesmo que o objetivo, achamos a solução
+        return node #retorno do objeto completo
+    
+
+    print(node.state)
 
 
 def uniform_cost(problem: WeightedGrid) -> SearchResult:
