@@ -32,3 +32,4 @@ class Node(Generic[T]):
         self.state = state
         self.custo_total = 0
         self.custo_atual = 0
+        self.fronteira = fronteira if fronteira is not None else []
