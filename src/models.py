@@ -13,8 +13,6 @@ class SearchResult:
     path: List[Pos] = field(default_factory=list)
     actions: List[str] = field(default_factory=list)
     cost: float = float("inf")
-    generated: int = 0
-    expanded: int = 0
     peak_frontier: int = 0
     peak_stored_states: int = 0
 
