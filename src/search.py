@@ -12,8 +12,7 @@ def bfs(problem: WeightedGrid) -> SearchResult:
 
 
 def dfs(problem: WeightedGrid) -> SearchResult:
-    """Busca em Profundidade. Implemente conforme a especificação do trabalho."""
-    raise NotImplementedError("Implemente DFS.")
+    print('Teste')
 
 
 def uniform_cost(problem: WeightedGrid) -> SearchResult:

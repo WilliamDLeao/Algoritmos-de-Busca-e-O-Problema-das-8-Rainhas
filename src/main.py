@@ -23,11 +23,16 @@ def _search_command(args: argparse.Namespace) -> None:
     else:
         result = astar(problem, heuristics[args.heuristic])
 
+    if result is None:
+        print("\nNenhum caminho encontrado.\n")
+        return
+
     print(json.dumps(result.__dict__ | {"steps": result.steps}, ensure_ascii=False, indent=2))
+    
     if result.found:
         print("\nCaminho:\n")
         print(problem.render_path(result.path))
-
+    
 
 def _queens_command(args: argparse.Namespace) -> None:
     rng = Random(args.seed)

@@ -16,9 +16,9 @@ Leia primeiro o arquivo **`EC_IA_Trabalho_01_2026.pdf`**. O enunciado prevalece 
 
 Preencha estes dados antes de cada submissão:
 
-- **Aluno(a) 1:** `<nome>`
-- **Aluno(a) 2:** `<nome ou não se aplica>`
-- **Repositório Git:** `<link do repositório>`
+- **Aluno(a) 1:** `William Leão`
+- **Aluno(a) 2:** `Danniel Holanda`
+- **Repositório Git:** `HTTPS: https://github.com/WilliamDLeao/Algoritmos-de-Busca-e-O-Problema-das-8-Rainhas.git | SSH: git@github.com:WilliamDLeao/Algoritmos-de-Busca-e-O-Problema-das-8-Rainhas.git`
 - **Tag:** `entrega-parte1` ou `entrega-final`
 
 
