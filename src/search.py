@@ -5,6 +5,7 @@ from .problem import WeightedGrid
 
 from collections import deque
 
+import heapq
 
 Heuristic = Callable[[tuple[int, int], tuple[int, int]], float]
 
@@ -120,9 +121,62 @@ def bfs(problem: WeightedGrid) -> SearchResult:
     )
 
 def uniform_cost(problem: WeightedGrid) -> SearchResult:
-    """Busca de Custo Uniforme. Implemente conforme a especificação do trabalho."""
-    raise NotImplementedError("Implemente UCS.")
+    """Busca de Custo Uniforme."""
+    
+    counter = 0
+    # a tupla da fronteira guarda: (custo_acumulado, contador, posicao_atual, caminho_atual, acoes_atuais)
+    node_inicial = (0, counter, problem.start, [problem.start], [])
+    
+    fronteira = [node_inicial]
+    heapq.heapify(fronteira) # a fronteira do UCS e uma FILA DE PRIORIDADE (Min-Heap) ordenada pelo custo acumulado g(n)
+    
+    custos_g = {problem.start: 0} # dicionario para rastrear o menor custo g acumulado ate cada posicao
+    
+    explorados = set()
+    pico_fronteira = len(fronteira)
 
+    while fronteira:
+        pico_fronteira = max(pico_fronteira, len(fronteira))
+        
+        # pop retira o elemento com o MENOR custo acumulado g(n) da fronteira
+        custo_acumulado, _, posicao_atual, caminho_atual, acoes_atuais = heapq.heappop(fronteira)
+        
+        if posicao_atual in explorados:
+            continue
+            
+        explorados.add(posicao_atual)
+
+        if problem.goal == posicao_atual: # se nosso estado atual for o mesmo que o objetivo, achamos a solução
+            return SearchResult(
+                found=True,
+                algorithm="ucs",
+                path=caminho_atual,
+                actions=acoes_atuais,
+                cost=float(custo_acumulado),
+                peak_frontier=pico_fronteira,
+                peak_stored_states=len(explorados) + len(fronteira)
+            ) # retorno do objeto completo
+
+        for acao, nxt, step_cost in problem.successors(posicao_atual):
+            novo_custo = custo_acumulado + step_cost
+            
+            if nxt not in explorados:
+                # se o no nao esta na fronteira OU achamos um caminho com menor custo g
+                if nxt not in custos_g or novo_custo < custos_g[nxt]:
+                    custos_g[nxt] = novo_custo
+                    counter += 1
+                    # a fronteira recebe o novo estado com seu custo acumulado atualizado
+                    heapq.heappush(
+                        fronteira, 
+                        (novo_custo, counter, nxt, caminho_atual + [nxt], acoes_atuais + [acao])
+                    )
+
+    return SearchResult(
+        found=False,
+        algorithm="ucs",
+        peak_frontier=pico_fronteira,
+        peak_stored_states=len(explorados) + len(fronteira)
+    )
 
 def greedy(problem: WeightedGrid, heuristic: Heuristic) -> SearchResult:
     """Busca Gulosa pelo melhor primeiro."""

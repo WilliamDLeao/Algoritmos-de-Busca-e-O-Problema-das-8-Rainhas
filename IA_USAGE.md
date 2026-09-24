@@ -5,6 +5,7 @@ Preencha esta seção para toda ferramenta de IA generativa utilizada durante o 
 | Ferramenta | Finalidade | Arquivos/partes afetadas | Como o resultado foi verificado |
 |---|---|---|---|
 | Gemini | Auxílio na Sintaxe da Criação da Classe Node | models.py | Implementação manual pelos autores e testes pelo terminal |
+| Gemini | Auxílio na Sintaxe da Tupla na Implementação da Distância Euclidiana e Manhattan | heuristics.py | Implementação manual pelos autores |
 
 ## Declaração
 
