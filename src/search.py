@@ -178,10 +178,61 @@ def uniform_cost(problem: WeightedGrid) -> SearchResult:
         peak_stored_states=len(explorados) + len(fronteira)
     )
 
+
 def greedy(problem: WeightedGrid, heuristic: Heuristic) -> SearchResult:
     """Busca Gulosa pelo melhor primeiro."""
-    raise NotImplementedError("Implemente Busca Gulosa.")
+    
+    # calcula a heuristica inicial do ponto de partida ate o objetivo
+    h_inicial = heuristic(problem.start, problem.goal)
+    
+    counter = 0
+    # a tupla da fronteira guarda: (heuristica, contador, posicao_atual, caminho_atual, acoes_atuais, custo_acumulado)
+    node_inicial = (h_inicial, counter, problem.start, [problem.start], [], 0)
+    
+    fronteira = [node_inicial]
+    heapq.heapify(fronteira) # a fronteira do Greedy e uma FILA DE PRIORIDADE (Min-Heap) ordenada por h(n)
+    
+    explorados = set()
+    pico_fronteira = len(fronteira)
 
+    while fronteira:
+        pico_fronteira = max(pico_fronteira, len(fronteira))
+        
+        # pop retira o elemento com a MENOR heuristica h(n) da fronteira
+        h_val, _, posicao_atual, caminho_atual, acoes_atuais, custo_acumulado = heapq.heappop(fronteira)
+        
+        if posicao_atual in explorados:
+            continue
+            
+        explorados.add(posicao_atual)
+
+        if problem.goal == posicao_atual: # se nosso estado atual for o mesmo que o objetivo, achamos a solução
+            return SearchResult(
+                found=True,
+                algorithm="greedy",
+                path=caminho_atual,
+                actions=acoes_atuais,
+                cost=float(custo_acumulado),
+                peak_frontier=pico_fronteira,
+                peak_stored_states=len(explorados) + len(fronteira)
+            ) # retorno do objeto completo
+
+        for acao, nxt, step_cost in problem.successors(posicao_atual):
+            if nxt not in explorados:
+                h_nxt = heuristic(nxt, problem.goal) # calcula a heuristica do sucessor ate o objetivo
+                counter += 1
+                # a fronteira recebe os sucessores ordenados pela heuristica h(n)
+                heapq.heappush(
+                    fronteira, 
+                    (h_nxt, counter, nxt, caminho_atual + [nxt], acoes_atuais + [acao], custo_acumulado + step_cost)
+                )
+
+    return SearchResult(
+        found=False,
+        algorithm="greedy",
+        peak_frontier=pico_fronteira,
+        peak_stored_states=len(explorados) + len(fronteira)
+    )
 
 def astar(problem: WeightedGrid, heuristic: Heuristic) -> SearchResult:
     """Busca A*."""
