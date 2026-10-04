@@ -11,226 +11,252 @@ Heuristic = Callable[[tuple[int, int], tuple[int, int]], float]
 
 
 def dfs(problem: WeightedGrid) -> SearchResult:
-    
     node_inicial = (problem.start, [problem.start], [], 0)
-    node: Node = Node(problem.start, fronteira=[node_inicial]) # instancia o nó inicial em S. A estrutura de dados foi definida como uma fila .
+    fronteira = [node_inicial] # a fronteira do DFS é uma PILHA (LIFO)
     
     explorados = set()
-    pico_fronteira = len(node.fronteira)
+    nos_gerados = 1 # conta o estado inicial inserido na fronteira
+    nos_expandidos = 0
+    pico_fronteira = 1
+    pico_armazenados = 1
 
-    while True:
-        if not node.fronteira: # se a fronteira estiver vazia
-            break
-            
-        pico_fronteira = max(pico_fronteira, len(node.fronteira))
-        posicao_atual, caminho_atual, acoes_atuais, custo_acumulado = node.fronteira.pop()
+    while fronteira:
+        # atualiza os picos de estados distintos na fronteira e na memória (|fronteira ∪ explorados|)
+        posicoes_fronteira = {item[0] for item in fronteira}
+        pico_fronteira = max(pico_fronteira, len(posicoes_fronteira))
+        pico_armazenados = max(pico_armazenados, len(explorados | posicoes_fronteira))
+
+        posicao_atual, caminho_atual, acoes_atuais, custo_acumulado = fronteira.pop()
         
         if posicao_atual in explorados:
             continue
-            
-        explorados.add(posicao_atual)
-        
-        node.state = posicao_atual
-        node.custo_atual = problem.step_cost(posicao_atual) # atualização do custo
-        node.custo_total = custo_acumulado
 
-        if problem.goal == node.state: # se nosso estado atual for o mesmo que o objetivo, achamos a solução
+        if problem.goal == posicao_atual: # se nosso estado atual for o objetivo, achamos a solução
             return SearchResult(
                 found=True,
                 algorithm="dfs",
                 path=caminho_atual,
                 actions=acoes_atuais,
-                cost=float(node.custo_total),
+                cost=float(custo_acumulado),
+                nodes_generated=nos_gerados,
+                nodes_expanded=nos_expandidos,
                 peak_frontier=pico_fronteira,
-                peak_stored_states=len(explorados) + len(node.fronteira)
-            ) # retorno do objeto completo
+                peak_stored_states=pico_armazenados
+            )
+
+        explorados.add(posicao_atual)
+        nos_expandidos += 1 # o nó é expandido ao chamar successors()
 
         novos_sucessores = []
         for acao, nxt, step_cost in problem.successors(posicao_atual):
             if nxt not in explorados:
+                nos_gerados += 1
                 novos_sucessores.append((nxt, caminho_atual + [nxt], acoes_atuais + [acao], custo_acumulado + step_cost))
         
-        # inverte a ordem [N, L, S, O] -> [O, S, L, N], o Norte (N) fica no final da pilha e é removido PRIMEIRO pelo .pop()
+        # inverte a ordem [N, L, S, O] -> [O, S, L, N] para que o Norte (N) fique no topo da pilha e saia primeiro
+        fronteira.extend(reversed(novos_sucessores))
         
-        node.fronteira.extend(reversed(novos_sucessores)) # a fronteira recebe as posições em volta respeitando a prioridade na pilha
+        posicoes_fronteira = {item[0] for item in fronteira}
+        pico_fronteira = max(pico_fronteira, len(posicoes_fronteira))
+        pico_armazenados = max(pico_armazenados, len(explorados | posicoes_fronteira))
 
-    
     return SearchResult(
         found=False,
         algorithm="dfs",
+        nodes_generated=nos_gerados,
+        nodes_expanded=nos_expandidos,
         peak_frontier=pico_fronteira,
-        peak_stored_states=len(explorados) + len(node.fronteira)
+        peak_stored_states=pico_armazenados
     )
 
 
 def bfs(problem: WeightedGrid) -> SearchResult:
     node_inicial = (problem.start, [problem.start], [], 0)
+    fronteira = deque([node_inicial]) # a fronteira do BFS é uma FILA (FIFO) usando deque
     
-  
-    fronteira = deque([node_inicial])   # a fronteira do BFS é uma FILA (FIFO) usando deque
-    node: Node = Node(problem.start, fronteira=fronteira) # instancia o nó inicial em S. A estrutura de dados foi definida como uma fila.
-    
-    explorados = set()
-    pico_fronteira = len(node.fronteira)
+    descobertos = {problem.start} # estados descobertos marcados na inserção (fronteira + explorados)
+    nos_gerados = 1 # conta o estado inicial inserido na fronteira
+    nos_expandidos = 0
+    pico_fronteira = 1
+    pico_armazenados = 1
 
-    while True:
-        if not node.fronteira: # se a fronteira estiver vazia
-            break
-            
-        pico_fronteira = max(pico_fronteira, len(node.fronteira))
-        
-        
-        posicao_atual, caminho_atual, acoes_atuais, custo_acumulado = node.fronteira.popleft() # popleft() remove o elemento MAIS ANTIGO da fila
-        
-        if posicao_atual in explorados:
-            continue
-            
-        explorados.add(posicao_atual)
-        
-        node.state = posicao_atual
-        node.custo_atual = problem.step_cost(posicao_atual) # atualização do custo
-        node.custo_total = custo_acumulado
+    while fronteira:
+        pico_fronteira = max(pico_fronteira, len(fronteira))
+        pico_armazenados = max(pico_armazenados, len(descobertos))
 
-        if problem.goal == node.state: # se nosso estado atual for o mesmo que o objetivo, achamos a solução
+        posicao_atual, caminho_atual, acoes_atuais, custo_acumulado = fronteira.popleft()
+
+        if problem.goal == posicao_atual: # se nosso estado atual for o objetivo, achamos a solução
             return SearchResult(
                 found=True,
                 algorithm="bfs",
                 path=caminho_atual,
                 actions=acoes_atuais,
-                cost=float(node.custo_total),
+                cost=float(custo_acumulado),
+                nodes_generated=nos_gerados,
+                nodes_expanded=nos_expandidos,
                 peak_frontier=pico_fronteira,
-                peak_stored_states=len(explorados) + len(node.fronteira)
-            ) # retorno do objeto completo
+                peak_stored_states=pico_armazenados
+            )
 
-        novos_sucessores = []
+        nos_expandidos += 1 # o nó é expandido ao chamar successors()
+
         for acao, nxt, step_cost in problem.successors(posicao_atual):
-            if nxt not in explorados:
-                novos_sucessores.append((nxt, caminho_atual + [nxt], acoes_atuais + [acao], custo_acumulado + step_cost))
+            if nxt not in descobertos:
+                descobertos.add(nxt) # marca como descoberto logo na inserção para evitar nós duplicados na fila
+                nos_gerados += 1
+                fronteira.append((nxt, caminho_atual + [nxt], acoes_atuais + [acao], custo_acumulado + step_cost))
         
-   
-        # como o .popleft() pega do início, a ordem natural N -> L -> S -> O é respeitada!
-        node.fronteira.extend(novos_sucessores) # a fronteira recebe as posições em volta na ordem N -> L -> S -> O
+        pico_fronteira = max(pico_fronteira, len(fronteira))
+        pico_armazenados = max(pico_armazenados, len(descobertos))
 
     return SearchResult(
         found=False,
         algorithm="bfs",
+        nodes_generated=nos_gerados,
+        nodes_expanded=nos_expandidos,
         peak_frontier=pico_fronteira,
-        peak_stored_states=len(explorados) + len(node.fronteira)
+        peak_stored_states=pico_armazenados
     )
+
 
 def uniform_cost(problem: WeightedGrid) -> SearchResult:
     """Busca de Custo Uniforme."""
-    
     counter = 0
     # a tupla da fronteira guarda: (custo_acumulado, contador, posicao_atual, caminho_atual, acoes_atuais)
     node_inicial = (0, counter, problem.start, [problem.start], [])
     
     fronteira = [node_inicial]
-    heapq.heapify(fronteira) # a fronteira do UCS e uma FILA DE PRIORIDADE (Min-Heap) ordenada pelo custo acumulado g(n)
+    heapq.heapify(fronteira) # a fronteira do UCS é uma FILA DE PRIORIDADE (Min-Heap) ordenada por g(n)
     
-    custos_g = {problem.start: 0} # dicionario para rastrear o menor custo g acumulado ate cada posicao
-    
+    custos_g = {problem.start: 0} # dicionário para rastrear o menor custo g acumulado até cada posição
     explorados = set()
-    pico_fronteira = len(fronteira)
+    
+    nos_gerados = 1 # conta o estado inicial inserido na fronteira
+    nos_expandidos = 0
+    pico_fronteira = 1
+    pico_armazenados = 1
 
     while fronteira:
-        pico_fronteira = max(pico_fronteira, len(fronteira))
+        posicoes_fronteira = {item[2] for item in fronteira}
+        pico_fronteira = max(pico_fronteira, len(posicoes_fronteira))
+        pico_armazenados = max(pico_armazenados, len(explorados | posicoes_fronteira))
         
-        # pop retira o elemento com o MENOR custo acumulado g(n) da fronteira
         custo_acumulado, _, posicao_atual, caminho_atual, acoes_atuais = heapq.heappop(fronteira)
         
         if posicao_atual in explorados:
             continue
             
-        explorados.add(posicao_atual)
-
-        if problem.goal == posicao_atual: # se nosso estado atual for o mesmo que o objetivo, achamos a solução
+        if problem.goal == posicao_atual: # se nosso estado atual for o objetivo, achamos a solução
             return SearchResult(
                 found=True,
                 algorithm="ucs",
                 path=caminho_atual,
                 actions=acoes_atuais,
                 cost=float(custo_acumulado),
+                nodes_generated=nos_gerados,
+                nodes_expanded=nos_expandidos,
                 peak_frontier=pico_fronteira,
-                peak_stored_states=len(explorados) + len(fronteira)
-            ) # retorno do objeto completo
+                peak_stored_states=pico_armazenados
+            )
+
+        explorados.add(posicao_atual)
+        nos_expandidos += 1 # o nó é expandido ao chamar successors()
 
         for acao, nxt, step_cost in problem.successors(posicao_atual):
             novo_custo = custo_acumulado + step_cost
-            
             if nxt not in explorados:
-                # se o no nao esta na fronteira OU achamos um caminho com menor custo g
+                # se o nó não está na fronteira OU achamos um caminho com menor custo g
                 if nxt not in custos_g or novo_custo < custos_g[nxt]:
                     custos_g[nxt] = novo_custo
                     counter += 1
+                    nos_gerados += 1
                     # a fronteira recebe o novo estado com seu custo acumulado atualizado
                     heapq.heappush(
                         fronteira, 
                         (novo_custo, counter, nxt, caminho_atual + [nxt], acoes_atuais + [acao])
                     )
 
+        posicoes_fronteira = {item[2] for item in fronteira}
+        pico_fronteira = max(pico_fronteira, len(posicoes_fronteira))
+        pico_armazenados = max(pico_armazenados, len(explorados | posicoes_fronteira))
+
     return SearchResult(
         found=False,
         algorithm="ucs",
+        nodes_generated=nos_gerados,
+        nodes_expanded=nos_expandidos,
         peak_frontier=pico_fronteira,
-        peak_stored_states=len(explorados) + len(fronteira)
+        peak_stored_states=pico_armazenados
     )
 
 
 def greedy(problem: WeightedGrid, heuristic: Heuristic) -> SearchResult:
     """Busca Gulosa pelo melhor primeiro."""
-    
-    # calcula a heuristica inicial do ponto de partida ate o objetivo
     h_inicial = heuristic(problem.start, problem.goal)
-    
     counter = 0
     # a tupla da fronteira guarda: (heuristica, contador, posicao_atual, caminho_atual, acoes_atuais, custo_acumulado)
     node_inicial = (h_inicial, counter, problem.start, [problem.start], [], 0)
     
     fronteira = [node_inicial]
-    heapq.heapify(fronteira) # a fronteira do Greedy e uma FILA DE PRIORIDADE (Min-Heap) ordenada por h(n)
+    heapq.heapify(fronteira) # a fronteira do Greedy é uma FILA DE PRIORIDADE (Min-Heap) ordenada por h(n)
     
     explorados = set()
-    pico_fronteira = len(fronteira)
+    nos_gerados = 1 # conta o estado inicial inserido na fronteira
+    nos_expandidos = 0
+    pico_fronteira = 1
+    pico_armazenados = 1
 
     while fronteira:
-        pico_fronteira = max(pico_fronteira, len(fronteira))
+        posicoes_fronteira = {item[2] for item in fronteira}
+        pico_fronteira = max(pico_fronteira, len(posicoes_fronteira))
+        pico_armazenados = max(pico_armazenados, len(explorados | posicoes_fronteira))
         
-        # pop retira o elemento com a MENOR heuristica h(n) da fronteira
         h_val, _, posicao_atual, caminho_atual, acoes_atuais, custo_acumulado = heapq.heappop(fronteira)
         
         if posicao_atual in explorados:
             continue
             
-        explorados.add(posicao_atual)
-
-        if problem.goal == posicao_atual: # se nosso estado atual for o mesmo que o objetivo, achamos a solução
+        if problem.goal == posicao_atual: # se nosso estado atual for o objetivo, achamos a solução
             return SearchResult(
                 found=True,
                 algorithm="greedy",
                 path=caminho_atual,
                 actions=acoes_atuais,
                 cost=float(custo_acumulado),
+                nodes_generated=nos_gerados,
+                nodes_expanded=nos_expandidos,
                 peak_frontier=pico_fronteira,
-                peak_stored_states=len(explorados) + len(fronteira)
-            ) # retorno do objeto completo
+                peak_stored_states=pico_armazenados
+            )
+
+        explorados.add(posicao_atual)
+        nos_expandidos += 1 # o nó é expandido ao chamar successors()
 
         for acao, nxt, step_cost in problem.successors(posicao_atual):
             if nxt not in explorados:
-                h_nxt = heuristic(nxt, problem.goal) # calcula a heuristica do sucessor ate o objetivo
+                h_nxt = heuristic(nxt, problem.goal) # calcula a heurística do sucessor até o objetivo
                 counter += 1
-                # a fronteira recebe os sucessores ordenados pela heuristica h(n)
+                nos_gerados += 1
+                # a fronteira recebe os sucessores ordenados pela heurística h(n)
                 heapq.heappush(
                     fronteira, 
                     (h_nxt, counter, nxt, caminho_atual + [nxt], acoes_atuais + [acao], custo_acumulado + step_cost)
                 )
 
+        posicoes_fronteira = {item[2] for item in fronteira}
+        pico_fronteira = max(pico_fronteira, len(posicoes_fronteira))
+        pico_armazenados = max(pico_armazenados, len(explorados | posicoes_fronteira))
+
     return SearchResult(
         found=False,
         algorithm="greedy",
+        nodes_generated=nos_gerados,
+        nodes_expanded=nos_expandidos,
         peak_frontier=pico_fronteira,
-        peak_stored_states=len(explorados) + len(fronteira)
+        peak_stored_states=pico_armazenados
     )
+
 
 def astar(problem: WeightedGrid, heuristic: Heuristic) -> SearchResult:
     """Busca A*."""
