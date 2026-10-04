@@ -45,18 +45,37 @@ class WeightedGrid:
 
     @classmethod
     def from_file(cls, filename: str | Path) -> "WeightedGrid":
-        lines = Path(filename).read_text(encoding="utf-8").splitlines()
-        lines = [line.rstrip("\n") for line in lines if line.strip()]
+        # lê o arquivo do mapa e ignora linhas vazias
+        path = Path(filename)
+        if not path.exists():
+            raise FileNotFoundError(f"Arquivo de mapa não encontrado: '{filename}'")
+        if not path.is_file():
+            raise ValueError(f"O caminho especificado não é um arquivo: '{filename}'")
+        lines = path.read_text(encoding="utf-8").splitlines()
+        lines = [line.rstrip("\r\n") for line in lines if line.strip()]
+        if not lines:
+            raise ValueError("O arquivo do mapa está vazio.")
+        return cls([list(line) for line in lines])
+
+    @classmethod
+    def from_text(cls, text: str) -> "WeightedGrid":
+        # permite instanciar o mapa diretamente por texto para facilitar os testes
+        lines = [line.rstrip("\r\n") for line in text.strip().splitlines() if line.strip()]
+        if not lines:
+            raise ValueError("O texto do mapa está vazio.")
         return cls([list(line) for line in lines])
 
     def _find_unique(self, symbol: str) -> Pos:
+        # procura a posição do símbolo único (S ou G) e garante que exista exatamente um
         positions = [
             (r, c)
             for r, row in enumerate(self.grid)
             for c, ch in enumerate(row)
             if ch == symbol
         ]
-        if len(positions) != 1:
+        if len(positions) == 0:
+            raise ValueError(f"O mapa deve conter exatamente um '{symbol}', mas nenhum foi encontrado.")
+        if len(positions) > 1:
             raise ValueError(
                 f"O mapa deve conter exatamente um '{symbol}', mas contém {len(positions)}."
             )
@@ -88,6 +107,7 @@ class WeightedGrid:
     def render_path(self, path: list[Pos]) -> str:
         canvas = [row.copy() for row in self.grid]
         for r, c in path:
-            if canvas[r][c] not in {"S", "G"}:
+            if self.in_bounds((r, c)) and canvas[r][c] not in {"S", "G"}:
                 canvas[r][c] = "*"
         return "\n".join("".join(row) for row in canvas)
+

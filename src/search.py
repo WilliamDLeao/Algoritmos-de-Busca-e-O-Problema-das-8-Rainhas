@@ -111,8 +111,6 @@ def bfs(problem: WeightedGrid) -> SearchResult:
         # como o .popleft() pega do início, a ordem natural N -> L -> S -> O é respeitada!
         node.fronteira.extend(novos_sucessores) # a fronteira recebe as posições em volta na ordem N -> L -> S -> O
 
-    print(node.state)
-    
     return SearchResult(
         found=False,
         algorithm="bfs",

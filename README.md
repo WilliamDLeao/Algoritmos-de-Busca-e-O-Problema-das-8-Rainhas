@@ -101,10 +101,29 @@ Devem ser implementados:
 
 O mapa público está em `data/mapa_teste.txt`. O programa também será avaliado com mapas não disponibilizados previamente.
 
-Exemplo de execução após a implementação:
+### Como executar cada algoritmo de busca individualmente:
 
 ```bash
-python -m src.main busca --map data/mapa_teste.txt --algorithm astar --heuristic manhattan
+# Busca em Largura (BFS)
+python3 -m src.main busca --map data/mapa_teste.txt --algorithm bfs
+
+# Busca em Profundidade (DFS)
+python3 -m src.main busca --map data/mapa_teste.txt --algorithm dfs
+
+# Busca de Custo Uniforme (UCS)
+python3 -m src.main busca --map data/mapa_teste.txt --algorithm ucs
+
+# Busca Gulosa (Manhattan)
+python3 -m src.main busca --map data/mapa_teste.txt --algorithm greedy --heuristic manhattan
+
+# Busca Gulosa (Euclidiana)
+python3 -m src.main busca --map data/mapa_teste.txt --algorithm greedy --heuristic euclidean
+
+# A* (Manhattan)
+python3 -m src.main busca --map data/mapa_teste.txt --algorithm astar --heuristic manhattan
+
+# A* (Euclidiana)
+python3 -m src.main busca --map data/mapa_teste.txt --algorithm astar --heuristic euclidean
 ```
 
 ## Parte 2 - Busca local
@@ -114,22 +133,36 @@ Devem ser implementados para o problema das 8 Rainhas:
 - Hill Climbing;
 - Random-Restart Hill Climbing.
 
-Exemplos:
+### Como executar cada algoritmo de busca local individualmente:
 
 ```bash
-python -m src.main rainhas --algorithm hill --seed 42
-python -m src.main rainhas --algorithm restart --seed 42 --max-restarts 50
+# Hill Climbing básico (informando uma semente)
+python3 -m src.main rainhas --algorithm hill --seed 42
+
+# Random-Restart Hill Climbing (informando semente e máximo de reinícios)
+python3 -m src.main rainhas --algorithm restart --seed 42 --max-restarts 50
 ```
 
-## Teste inicial do código-base
+## Como executar os Testes Automatizados
 
-Antes de implementar os algoritmos, execute:
+O projeto utiliza o módulo padrão `unittest` do Python.
 
 ```bash
-python -m unittest discover -s tests -v
+# Executar todos os testes do projeto com detalhes (-v)
+python3 -m unittest discover -s tests -v
+
+# Executar apenas o arquivo de testes do problema
+python3 -m unittest tests/test_problem.py -v
+
+# Executar um caso de teste específico (exemplo: teste de mapa sem solução)
+python3 -m unittest tests.test_problem.WeightedGridTests.test_no_solution_walled_goal -v
 ```
 
-Os testes fornecidos verificam apenas a infraestrutura inicial. A equipe deve adicionar os casos de teste exigidos no enunciado.
+Os testes automatizados cobrem:
+- Inicialização, dimensões e custos do mapa público;
+- Ordem de expansão de sucessores (N, L, S, O);
+- Validações de formato de entrada (ausência de `S` ou `G`, múltiplos `S`/`G`, caracteres inválidos, mapa não retangular, mapa vazio, arquivo inexistente);
+- Comportamento dos algoritmos de busca em mapas sem saída / sem solução.
 
 ## Experimentos
 

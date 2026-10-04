@@ -10,8 +10,21 @@ from .search import astar, bfs, dfs, greedy, uniform_cost
 
 
 def _search_command(args: argparse.Namespace) -> None:
-    problem = WeightedGrid.from_file(args.map)
+    # carrega o mapa e trata erros caso o arquivo não exista ou o formato esteja inválido
+    try:
+        problem = WeightedGrid.from_file(args.map)
+    except FileNotFoundError as e:
+        print(f"Erro: {e}")
+        return
+    except ValueError as e:
+        print(f"Erro no formato do mapa: {e}")
+        return
+    except Exception as e:
+        print(f"Erro ao processar o mapa: {e}")
+        return
+
     heuristics = {"manhattan": manhattan, "euclidean": euclidean}
+    # executa o algoritmo de busca solicitado via linha de comando
     if args.algorithm == "bfs":
         result = bfs(problem)
     elif args.algorithm == "dfs":
@@ -27,23 +40,30 @@ def _search_command(args: argparse.Namespace) -> None:
         print("\nNenhum caminho encontrado.\n")
         return
 
+    # imprime as métricas no formato json
     print(json.dumps(result.__dict__ | {"steps": result.steps}, ensure_ascii=False, indent=2))
     
+    # se achou solução, desenha o caminho percorrido, senão avisa que não há caminho
     if result.found:
         print("\nCaminho:\n")
         print(problem.render_path(result.path))
-    
+    else:
+        print("\nNenhum caminho encontrado.\n")
+
 
 def _queens_command(args: argparse.Namespace) -> None:
-    rng = Random(args.seed)
-    if args.algorithm == "hill":
-        board = initial_board(rng)
-        result = hill_climbing(board)
-    else:
-        result = random_restart(rng, max_restarts=args.max_restarts)
-    print(json.dumps(result.__dict__, ensure_ascii=False, indent=2))
-    print("\nEstado final:\n")
-    print(render(result.final))
+    try:
+        rng = Random(args.seed)
+        if args.algorithm == "hill":
+            board = initial_board(rng)
+            result = hill_climbing(board)
+        else:
+            result = random_restart(rng, max_restarts=args.max_restarts)
+        print(json.dumps(result.__dict__, ensure_ascii=False, indent=2))
+        print("\nEstado final:\n")
+        print(render(result.final))
+    except Exception as e:
+        print(f"Erro na execução da busca local: {e}")
 
 
 def build_parser() -> argparse.ArgumentParser:
