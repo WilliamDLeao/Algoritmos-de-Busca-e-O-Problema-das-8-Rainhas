@@ -266,58 +266,74 @@ def astar(problem: WeightedGrid, heuristic: Heuristic) -> SearchResult:
     f_inicial = 0 + h_inicial
     
     counter = 0
-    # a tupla da fronteira guarda: (f_valor, contador, posicao_atual, caminho_atual, acoes_atuais, custo_acumulado)
-    node_inicial = (f_inicial, counter, problem.start, [problem.start], [], 0)
+    # a tupla da fronteira guarda: (f_valor, h_valor, contador, posicao_atual, caminho_atual, acoes_atuais, custo_acumulado_g)
+    # segue a ordem do critério de desempate obrigatório: (f(n), h(n), ordem de inserção)
+    node_inicial = (f_inicial, h_inicial, counter, problem.start, [problem.start], [], 0)
     
     fronteira = [node_inicial]
-    heapq.heapify(fronteira) # a fronteira do A* e uma FILA DE PRIORIDADE (Min-Heap) ordenada por f(n) = g(n) + h(n)
+    heapq.heapify(fronteira) # a fronteira do A* é uma fila de prioridade ordenada por (f(n), h(n), ordem_insercao)
     
-    custos_g = {problem.start: 0} # dicionario para rastrear o menor custo g acumulado ate cada posicao
-    
+    custos_g = {problem.start: 0} # dicionário para rastrear o menor custo g acumulado até cada posição
     explorados = set()
-    pico_fronteira = len(fronteira)
+    
+    nos_gerados = 1 # conta o estado inicial inserido na fronteira
+    nos_expandidos = 0
+    pico_fronteira = 1
+    pico_armazenados = 1
 
     while fronteira:
-        pico_fronteira = max(pico_fronteira, len(fronteira))
+        posicoes_fronteira = {item[3] for item in fronteira}
+        pico_fronteira = max(pico_fronteira, len(posicoes_fronteira))
+        pico_armazenados = max(pico_armazenados, len(explorados | posicoes_fronteira))
         
-        # pop retira o elemento com o MENOR f(n) = g(n) + h(n) da fronteira
-        f_val, _, posicao_atual, caminho_atual, acoes_atuais, custo_acumulado = heapq.heappop(fronteira)
+        # pop retira o elemento com o menor (f(n), h(n), counter) da fronteira
+        f_val, h_val, _, posicao_atual, caminho_atual, acoes_atuais, custo_acumulado = heapq.heappop(fronteira)
         
+        # entradas "vazias" da fila de prioridade devem ser ignoradas e não contam como expansão
         if posicao_atual in explorados:
             continue
             
-        explorados.add(posicao_atual)
-
-        if problem.goal == posicao_atual: # se nosso estado atual for o mesmo que o objetivo, achamos a solução
+        if problem.goal == posicao_atual: # se o objetivo for reconhecido ao sair da fronteira, não conta como expandido
             return SearchResult(
                 found=True,
                 algorithm="astar",
                 path=caminho_atual,
                 actions=acoes_atuais,
                 cost=float(custo_acumulado),
+                nodes_generated=nos_gerados,
+                nodes_expanded=nos_expandidos,
                 peak_frontier=pico_fronteira,
-                peak_stored_states=len(explorados) + len(fronteira)
-            ) # retorno do objeto completo
+                peak_stored_states=pico_armazenados
+            )
+
+        explorados.add(posicao_atual)
+        nos_expandidos += 1 # o nó é expandido ao chamar successors()
 
         for acao, nxt, step_cost in problem.successors(posicao_atual):
             novo_custo_g = custo_acumulado + step_cost
             
             if nxt not in explorados:
-                # se o no nao esta na fronteira OU achamos um caminho com menor custo g
+                # se o nó não foi visitado ainda ou encontrou um caminho com menor custo g
                 if nxt not in custos_g or novo_custo_g < custos_g[nxt]:
                     custos_g[nxt] = novo_custo_g
-                    h_nxt = heuristic(nxt, problem.goal) # calcula a heuristica do sucessor ate o objetivo
+                    h_nxt = heuristic(nxt, problem.goal) # calcula a heurística do sucessor até o objetivo
                     f_nxt = novo_custo_g + h_nxt # f(n) = g(n) + h(n)
                     counter += 1
-                    # a fronteira recebe os sucessores ordenados por f(n) = g(n) + h(n)
+                    nos_gerados += 1 # reinserção por melhora de custo em A* conta como nova geração
                     heapq.heappush(
                         fronteira, 
-                        (f_nxt, counter, nxt, caminho_atual + [nxt], acoes_atuais + [acao], novo_custo_g)
+                        (f_nxt, h_nxt, counter, nxt, caminho_atual + [nxt], acoes_atuais + [acao], novo_custo_g)
                     )
+
+        posicoes_fronteira = {item[3] for item in fronteira}
+        pico_fronteira = max(pico_fronteira, len(posicoes_fronteira))
+        pico_armazenados = max(pico_armazenados, len(explorados | posicoes_fronteira))
 
     return SearchResult(
         found=False,
         algorithm="astar",
+        nodes_generated=nos_gerados,
+        nodes_expanded=nos_expandidos,
         peak_frontier=pico_fronteira,
-        peak_stored_states=len(explorados) + len(fronteira)
+        peak_stored_states=pico_armazenados
     )

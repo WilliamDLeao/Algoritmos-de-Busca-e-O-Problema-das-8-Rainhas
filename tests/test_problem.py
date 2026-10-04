@@ -3,7 +3,7 @@ import unittest
 
 from src.heuristics import manhattan
 from src.problem import WeightedGrid
-from src.search import bfs, dfs, greedy, uniform_cost
+from src.search import astar, bfs, dfs, greedy, uniform_cost
 
 
 class WeightedGridTests(unittest.TestCase):
@@ -120,6 +120,12 @@ class WeightedGridTests(unittest.TestCase):
         self.assertEqual(res_greedy.actions, [])
         self.assertEqual(res_greedy.steps, 0)
 
+        # testa se o A* retorna found=False e caminho vazio quando não há saída
+        res_astar = astar(problem, manhattan)
+        self.assertFalse(res_astar.found)
+        self.assertEqual(res_astar.path, [])
+        self.assertEqual(res_astar.actions, [])
+        self.assertEqual(res_astar.steps, 0)
 
 if __name__ == "__main__":
     unittest.main()
