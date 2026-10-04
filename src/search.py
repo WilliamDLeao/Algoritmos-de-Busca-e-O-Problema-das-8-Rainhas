@@ -234,4 +234,64 @@ def greedy(problem: WeightedGrid, heuristic: Heuristic) -> SearchResult:
 
 def astar(problem: WeightedGrid, heuristic: Heuristic) -> SearchResult:
     """Busca A*."""
-    raise NotImplementedError("Implemente A*.")
+    
+    # calcula f(n) inicial = g(n) + h(n), onde g(start) = 0
+    h_inicial = heuristic(problem.start, problem.goal)
+    f_inicial = 0 + h_inicial
+    
+    counter = 0
+    # a tupla da fronteira guarda: (f_valor, contador, posicao_atual, caminho_atual, acoes_atuais, custo_acumulado)
+    node_inicial = (f_inicial, counter, problem.start, [problem.start], [], 0)
+    
+    fronteira = [node_inicial]
+    heapq.heapify(fronteira) # a fronteira do A* e uma FILA DE PRIORIDADE (Min-Heap) ordenada por f(n) = g(n) + h(n)
+    
+    custos_g = {problem.start: 0} # dicionario para rastrear o menor custo g acumulado ate cada posicao
+    
+    explorados = set()
+    pico_fronteira = len(fronteira)
+
+    while fronteira:
+        pico_fronteira = max(pico_fronteira, len(fronteira))
+        
+        # pop retira o elemento com o MENOR f(n) = g(n) + h(n) da fronteira
+        f_val, _, posicao_atual, caminho_atual, acoes_atuais, custo_acumulado = heapq.heappop(fronteira)
+        
+        if posicao_atual in explorados:
+            continue
+            
+        explorados.add(posicao_atual)
+
+        if problem.goal == posicao_atual: # se nosso estado atual for o mesmo que o objetivo, achamos a solução
+            return SearchResult(
+                found=True,
+                algorithm="astar",
+                path=caminho_atual,
+                actions=acoes_atuais,
+                cost=float(custo_acumulado),
+                peak_frontier=pico_fronteira,
+                peak_stored_states=len(explorados) + len(fronteira)
+            ) # retorno do objeto completo
+
+        for acao, nxt, step_cost in problem.successors(posicao_atual):
+            novo_custo_g = custo_acumulado + step_cost
+            
+            if nxt not in explorados:
+                # se o no nao esta na fronteira OU achamos um caminho com menor custo g
+                if nxt not in custos_g or novo_custo_g < custos_g[nxt]:
+                    custos_g[nxt] = novo_custo_g
+                    h_nxt = heuristic(nxt, problem.goal) # calcula a heuristica do sucessor ate o objetivo
+                    f_nxt = novo_custo_g + h_nxt # f(n) = g(n) + h(n)
+                    counter += 1
+                    # a fronteira recebe os sucessores ordenados por f(n) = g(n) + h(n)
+                    heapq.heappush(
+                        fronteira, 
+                        (f_nxt, counter, nxt, caminho_atual + [nxt], acoes_atuais + [acao], novo_custo_g)
+                    )
+
+    return SearchResult(
+        found=False,
+        algorithm="astar",
+        peak_frontier=pico_fronteira,
+        peak_stored_states=len(explorados) + len(fronteira)
+    )
