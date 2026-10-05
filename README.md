@@ -168,7 +168,7 @@ Os testes automatizados cobrem:
 
 O arquivo `scripts/run_experiments.py` é um esqueleto para a execução padronizada dos experimentos utilizados no relatório. Ele deve ser completado pela equipe.
 
-## Tabelas e Vizualização
+## Tabelas e Visualização
 
 ![Imagem1](figures/mapa_caminhos_comparacao.png)
 ![Imagem1](figures/parte1_metricas_comparativas.png)
