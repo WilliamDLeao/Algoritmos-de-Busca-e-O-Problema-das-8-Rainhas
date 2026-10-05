@@ -170,6 +170,7 @@ O arquivo `scripts/run_experiments.py` é um esqueleto para a execução padroni
 
 ## Tabelas e Visualização
 
+![Imagem1](figures/tabela.png)
 ![Imagem1](figures/mapa_caminhos_comparacao.png)
 ![Imagem1](figures/parte1_metricas_comparativas.png)
 
