@@ -7,6 +7,8 @@ Preencha esta seção para toda ferramenta de IA generativa utilizada durante o 
 | Gemini | Auxílio na Sintaxe da Criação da Classe Node | models.py | Implementação manual pelos autores e testes pelo terminal |
 | Gemini | Auxílio na Sintaxe da Tupla na implementação da Distância Euclidiana e Manhattan | heuristics.py | Implementação manual pelos autores |
 | Gemini | Auxílio na Sintaxe no uso de heap na implementação da Busca Gulosa | search.py | Implementação manual pelos autores e testes pelo terminal |
+| Gemini | Auxílio na estruturação da fila de prioridade e cálculo da função $f(n) = g(n) + h(n)$ para o A* | search.py | Implementação manual pelos autores e testes pelo terminal |
+| Gemini | Suporte na lógica de atualização de custos $g(n)$ e controle do conjunto de nós abertos/fechados no A* | search.py | Execução da suíte unittest e validação dos caminhos mínimos |
 | Gemini | Verificação de conformidade dos algoritmos e estruturação de casos de teste automatizados | tests/test_problem.py | Execução da suíte unittest |
 | Gemini | Apoio na geração de gráficos e consolidação tabular de experimentos | scripts/run_experiments.py | Execução do script e inspeção visual das figuras geradas |
 | Gemini | Apoio na estruturação e formatação do modelo LaTeX do relatório | modelo_relatorio/relatorio_sbc.tex | Revisão crítica do texto e dados pelos autores |
