@@ -13,7 +13,13 @@ def initial_board(rng: Random) -> Board:
 
 def conflicts(board: Board) -> int:
     """Retorne o número de pares não ordenados de rainhas que se atacam."""
-    raise NotImplementedError("Implemente conflicts().")
+    total_conflicts = 0
+    n = len(board)
+    for i in range(n):
+        for j in range(i + 1, n):
+            if board[i] == board[j] or abs(board[i] - board[j]) == abs(i - j):
+                total_conflicts += 1
+    return total_conflicts
 
 
 def moves(board: Board) -> Iterable[Move]:
@@ -21,7 +27,11 @@ def moves(board: Board) -> Iterable[Move]:
     Gere a vizinhança na ordem obrigatória:
     coluna 0..7; dentro de cada coluna, linha 0..7, exceto a linha atual.
     """
-    raise NotImplementedError("Implemente moves().")
+    for col in range(N):
+        current_row = board[col]
+        for row in range(N):
+            if row != current_row:
+                yield (col, row)
 
 
 def apply_move(board: Board, move: Move) -> Board:
