@@ -1,5 +1,6 @@
 import json
 from pathlib import Path
+from random import Random
 import statistics
 import sys
 import time
@@ -12,7 +13,9 @@ import matplotlib.pyplot as plt
 import numpy as np
 import pandas as pd
 
+from src.eight_queens import initial_board
 from src.heuristics import euclidean, manhattan
+from src.hill_climbing import hill_climbing, random_restart
 from src.problem import WeightedGrid
 from src.search import astar, bfs, dfs, greedy, uniform_cost
 
@@ -200,11 +203,62 @@ def generate_plots(p1_results):
 
 
 # ==========================================
+# PARTE 2 - EXPERIMENTOS DE BUSCA LOCAL (8 RAINHAS)
+# ==========================================
+def run_part2_experiments(num_seeds: int = 100):
+    print("\n" + "=" * 70)
+    print("EXECUTANDO EXPERIMENTOS DA PARTE 2 (8 RAINHAS: HILL CLIMBING & RANDOM RESTART)")
+    print("=" * 70)
+
+    # 1. Hill Climbing
+    hc_results = []
+    for seed in range(num_seeds):
+        rng = Random(seed)
+        board = initial_board(rng)
+        hc_results.append(hill_climbing(board))
+
+    # 2. Random-Restart Hill Climbing
+    rr_results = []
+    for seed in range(num_seeds):
+        rng = Random(seed)
+        rr_results.append(random_restart(rng, max_restarts=50))
+
+    hc_successes = sum(1 for r in hc_results if r.success)
+    rr_successes = sum(1 for r in rr_results if r.success)
+
+    data_p2 = [
+        {"Métrica": "Execuções", "Hill Climbing": str(num_seeds), "Random Restart": str(num_seeds)},
+        {"Métrica": "Soluções encontradas", "Hill Climbing": str(hc_successes), "Random Restart": str(rr_successes)},
+        {"Métrica": "Taxa de sucesso (%)", "Hill Climbing": f"{(hc_successes / num_seeds) * 100:.1f}", "Random Restart": f"{(rr_successes / num_seeds) * 100:.1f}"},
+        {"Métrica": "Média de iterações", "Hill Climbing": f"{statistics.mean(r.iterations for r in hc_results):.2f}", "Random Restart": f"{statistics.mean(r.iterations for r in rr_results):.2f}"},
+        {"Métrica": "Mediana de iterações", "Hill Climbing": f"{statistics.median(r.iterations for r in hc_results):.1f}", "Random Restart": f"{statistics.median(r.iterations for r in rr_results):.1f}"},
+        {"Métrica": "Média de estados avaliados", "Hill Climbing": f"{statistics.mean(r.evaluated_states for r in hc_results):.2f}", "Random Restart": f"{statistics.mean(r.evaluated_states for r in rr_results):.2f}"},
+        {"Métrica": "Média de reinícios", "Hill Climbing": "N/A", "Random Restart": f"{statistics.mean(r.restarts for r in rr_results):.2f}"},
+        {"Métrica": "Máximo de reinícios", "Hill Climbing": "N/A", "Random Restart": str(max(r.restarts for r in rr_results))},
+    ]
+
+    df_p2 = pd.DataFrame(data_p2)
+    print("\n--- TABELA DA PARTE 2 ---")
+    print(df_p2.to_markdown(index=False))
+
+    # Exemplo de falha do Hill Climbing para a discussão do relatório
+    first_failure_idx = next((i for i, r in enumerate(hc_results) if not r.success), None)
+    if first_failure_idx is not None:
+        fail = hc_results[first_failure_idx]
+        print(f"\n[Exemplo de Falha do Hill Climbing - Semente {first_failure_idx}]")
+        print(f"Estado Inicial: {fail.initial} (h = {fail.initial_conflicts})")
+        print(f"Estado Final:   {fail.final} (h = {fail.final_conflicts})")
+        print(f"Iterações: {fail.iterations}, Estados Avaliados: {fail.evaluated_states}")
+
+    return hc_results, rr_results, df_p2
+
+
+# ==========================================
 # GERAÇÃO DO CÓDIGO LATEX DAS TABELAS
 # ==========================================
-def print_latex_tables(df_p1):
+def print_latex_tables(df_p1, df_p2):
     print("\n" + "=" * 70)
-    print("CÓDIGO LATEX PARA O RELATÓRIO (TABELA 1)")
+    print("CÓDIGO LATEX PARA O RELATÓRIO (TABELAS 1 E 2)")
     print("=" * 70)
 
     print("\n% --- TABELA 1: PARTE 1 ---")
@@ -223,12 +277,29 @@ Algoritmo & Heurística & Passos & Custo & Gerados & Expandidos & Pico fronteira
 \end{tabular}}
 \end{table}""")
 
+    print("\n% --- TABELA 2: PARTE 2 ---")
+    print(r"""\begin{table}[H]
+\centering
+\caption{Resultados dos métodos de busca local no problema das 8 rainhas.}
+\label{tab:queens}
+\begin{tabularx}{\textwidth}{Xrr}
+\toprule
+Métrica & Hill Climbing & Random Restart \\
+\midrule""")
+    for _, row in df_p2.iterrows():
+        print(f"{row['Métrica']:<30} & {row['Hill Climbing']:>13} & {row['Random Restart']:>14} \\\\")
+    print(r"""\bottomrule
+\end{tabularx}
+\end{table}""")
+
 
 def main():
     p1_results, df_p1 = run_part1_experiments(num_runs=50)
     generate_plots(p1_results)
-    print_latex_tables(df_p1)
+    _, _, df_p2 = run_part2_experiments(num_seeds=100)
+    print_latex_tables(df_p1, df_p2)
 
 
 if __name__ == "__main__":
     main()
+

@@ -2,7 +2,7 @@ from dataclasses import dataclass, field
 from random import Random
 from typing import List
 
-from .eight_queens import Board, apply_move, conflicts, moves
+from .eight_queens import Board, apply_move, conflicts, initial_board, moves
 
 
 @dataclass
@@ -76,4 +76,58 @@ def random_restart(rng: Random, max_restarts: int = 50) -> HillResult:
     Execute Hill Climbing com reinícios aleatórios até encontrar solução
     ou atingir max_restarts.
     """
-    raise NotImplementedError("Implemente Random-Restart Hill Climbing.")
+    restarts = 0
+    total_iterations = 0
+    total_evaluated_states = 0
+    total_history: List[int] = []
+
+    initial_board_state = None
+    initial_conflicts_val = 0
+    last_result = None
+
+    # O limite de max_restarts reinícios permite no máximo max_restarts + 1 tentativas
+    for attempt in range(max_restarts + 1):
+        board = initial_board(rng)
+        if attempt == 0:
+            initial_board_state = board
+            initial_conflicts_val = conflicts(board)
+
+        result = hill_climbing(board)
+        last_result = result
+
+        # Acumula as métricas de todas as tentativas
+        total_iterations += result.iterations
+        total_evaluated_states += result.evaluated_states
+        total_history.extend(result.history)
+
+        # Encontrou uma solução (sem conflitos)
+        if result.success:
+            return HillResult(
+                success=True,
+                initial=initial_board_state,
+                final=result.final,
+                initial_conflicts=initial_conflicts_val,
+                final_conflicts=result.final_conflicts,
+                iterations=total_iterations,
+                evaluated_states=total_evaluated_states,
+                restarts=restarts,
+                history=total_history,
+            )
+
+        # Contabiliza um reinício se for realizar uma nova tentativa
+        if attempt < max_restarts:
+            restarts += 1
+
+    # Limite de reinícios atingido sem encontrar solução
+    return HillResult(
+        success=False,
+        initial=initial_board_state,
+        final=last_result.final,
+        initial_conflicts=initial_conflicts_val,
+        final_conflicts=last_result.final_conflicts,
+        iterations=total_iterations,
+        evaluated_states=total_evaluated_states,
+        restarts=restarts,
+        history=total_history,
+    )
+
