@@ -15,6 +15,7 @@ Preencha esta seção para toda ferramenta de IA generativa utilizada durante o 
 | Gemini | Suporte na implementação do Hill Climbing (subida de encosta) e controle da subida local sem movimentos laterais | hill_climbing.py | Implementação manual pelos autores e testes pelo terminal |
 | Gemini | Suporte na estruturação do Random Restart e acúmulo de métricas (iterações, estados e reinícios) | hill_climbing.py | Execução da suíte unittest e validação da convergência |
 | Gemini | Apoio na estruturação e formatação do modelo LaTeX do relatório | modelo_relatorio/relatorio_sbc.tex | Revisão crítica do texto e dados pelos autores |
+| Antigravity | Revisão da organização do código de testes e automatização de testes para os algoritmos | scripts/run_experiments.py | Execução do script e validação dos testes |
 
 ## Declaração
 
