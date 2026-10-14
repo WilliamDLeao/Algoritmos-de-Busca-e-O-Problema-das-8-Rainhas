@@ -1,7 +1,6 @@
 \documentclass[12pt]{article}
 
-% Modelo de relatório do Trabalho 01, baseado no template de conferências da
-% Sociedade Brasileira de Computação (SBC), versão atualizada em 2017.
+% Modelo de relatório do Trabalho 01, baseado no template da SBC
 \usepackage{sbc-template}
 \usepackage{graphicx,url}
 \usepackage[utf8]{inputenc}
@@ -13,6 +12,16 @@
 \usepackage{float}
 \usepackage[hidelinks]{hyperref}
 
+\usepackage{enumitem}
+\setlist{nosep,leftmargin=*}
+
+% Espaçamento reduzido antes dos \paragraph (questões da Discussão)
+\makeatletter
+\renewcommand\paragraph{\@startsection{paragraph}{4}{\z@}%
+  {1.2ex \@plus .4ex \@minus .2ex}{-1em}%
+  {\normalfont\normalsize\bfseries}}
+\makeatother
+
 \sloppy
 \renewcommand{\tablename}{Tabela}
 \renewcommand{\figurename}{Figura}
@@ -20,137 +29,235 @@
 
 \title{Trabalho 01 - Busca Não Informada, Busca Informada e Busca Local}
 
-% Substitua pelos nomes da dupla. Se o trabalho for individual, remova o segundo nome.
-\author{Nome Completo do Aluno 1\inst{1}, Nome Completo do Aluno 2\inst{1}}
+\author{William D. Leão\inst{1}, Danniel Holanda\inst{1}}
 
-\address{Curso de Engenharia de Computação - CEFET-MG, campus Divinópolis\\
-Disciplina de Inteligência Artificial - 2026/2
-\email{email1@aluno.cefetmg.br, email2@aluno.cefetmg.br}}
+\address{Curso de Engenharia de Computação -- Centro Federal de Educação Tecnológica de Minas Gerais (CEFET-MG)\\
+Campus Divinópolis -- MG -- Brasil\\
+Disciplina de Inteligência Artificial -- 2026/2
+\email{william.leao@aluno.cefetmg.br, danniel.holanda@aluno.cefetmg.br}}
 
 \begin{document}
 
 \maketitle
 
 \begin{abstract}
-This report presents the implementation and experimental analysis of uninformed, informed, and local search algorithms developed for Assignment 01. The experiments compare BFS, DFS, Uniform-Cost Search, Greedy Best-First Search, and A* in a weighted grid, and Hill Climbing and Random-Restart Hill Climbing in the 8-Queens problem. Replace this paragraph with a concise summary of the problem, methodology, main quantitative results, and conclusions. The abstract should not exceed approximately 10 lines.
+This report evaluates uninformed, informed, and local search algorithms. In Part 1, pathfinding algorithms on a weighted grid showed that while BFS minimizes steps ($15$, cost $40.0$), UCS and A* ensure optimal cost ($29.0$), with A* (Manhattan) reducing node expansions by $41.9\%$. In Part 2, standard Hill Climbing achieved a $12.0\%$ success rate on the 8-Queens problem due to local minima, whereas Random Restart achieved $100.0\%$ success (avg. $6.76$ restarts).
 \end{abstract}
 
 \begin{resumo}
-Este relatório apresenta a implementação e a análise experimental dos algoritmos de busca desenvolvidos no Trabalho 01. Os experimentos comparam BFS, DFS, Busca de Custo Uniforme, Busca Gulosa e A* em um ambiente ponderado, além de Hill Climbing e Random-Restart Hill Climbing no problema das 8 rainhas. Substitua este texto por um resumo objetivo contendo problema, metodologia, principais resultados quantitativos e conclusão. O resumo deve ter aproximadamente 10 linhas ou menos.
+Este relatório avalia algoritmos de busca. Na Parte 1, a BFS minimizou passos ($15$, custo $40{,}0$), enquanto UCS e A* garantiram o custo ótimo ($29{,}0$), com redução de $41{,}9\%$ nas expansões pelo A* (Manhattan). Na Parte 2, o Hill Climbing obteve $12{,}0\%$ de sucesso nas 8 Rainhas devido a mínimos locais, e o Random Restart alcançou $100{,}0\%$ (média de $6{,}76$ reinícios).
 \end{resumo}
-
 \section{Introdução}
-Apresente brevemente os dois problemas tratados no trabalho e o objetivo da comparação experimental. Não transforme esta seção em uma revisão extensa dos algoritmos. O foco do relatório é a implementação realizada pelos autores e a interpretação dos resultados obtidos.
+Neste trabalho, exploramos a aplicação de algoritmos de busca através da modelagem de espaços de estados e critérios de avaliação para guiar um agente até o objetivo~\cite{russell2021}. O estudo divide-se em duas frentes: a navegação em grade ponderada, comparando métodos cegos (BFS, DFS, UCS) e heurísticos (Busca Gulosa, A*), e a resolução do problema das 8 Rainhas por busca local, avaliando o Hill Climbing e o \textit{Random Restart}. Adicionalmente, respondemos às questões propostas no enunciado, abordando a relação entre número de ações e custo, a consistência das heurísticas, o comportamento da DFS e os limites práticos do Hill Climbing.
+\section{Representação e Implementação}
 
-Ao final desta seção, indique de forma objetiva as perguntas que a análise pretende responder, como a relação entre número de passos e custo, o efeito das heurísticas e as limitações do Hill Climbing.
-
-\section{Representação e implementação}
-\subsection{Parte 1 - Busca não informada e informada}
-Descreva a representação do estado, as estruturas utilizadas para fronteira e estados visitados, o tratamento de custos e a reconstrução do caminho. Explique também como foram implementados os critérios de desempate exigidos no enunciado.
-
-Evite inserir grandes trechos de código. Quando necessário, use apenas pequenos fragmentos para explicar uma decisão de implementação relevante.
+\subsection{Parte 1 - Busca Não Informada e Informada}
+O ambiente foi modelado pela classe \texttt{WeightedGrid}, que guarda a matriz de caracteres, a posição de início $S$, o objetivo $G$ e os custos de cada tipo de terreno (normal, irregular, alto custo e obstáculos intransponíveis). Para garantir a reprodutibilidade, os vizinhos são gerados em ordem cardinal fixa: Norte, Leste, Sul e Oeste. As estruturas e políticas de controle de cada algoritmo foram as seguintes~\cite{cormen2022}:
+\begin{itemize}
+\item \textbf{BFS:} fila FIFO, com os estados marcados como visitados já na inserção na fronteira.
+\item \textbf{DFS:} pilha LIFO. Para que a exploração comece pelo Norte, os vizinhos válidos são empilhados em ordem inversa (Oeste, Sul, Leste e Norte).
+\item \textbf{UCS:} fila de prioridade ordenada pelo custo acumulado $g(n)$, com registro do menor custo conhecido por estado e descarte de entradas obsoletas na heap.
+\item \textbf{Busca Gulosa:} fila de prioridade ordenada exclusivamente por $h(n)$.
+\item \textbf{A*:} fila de prioridade ordenada por $f(n) = g(n) + h(n)$ com desempate lexicográfico, atualizando o dicionário de custos sempre que um caminho melhor é encontrado.
+\end{itemize}
 
 \subsection{Heurísticas}
-Informe como foram calculadas as distâncias Manhattan e Euclidiana e explique por que elas são adequadas ao modelo de movimento adotado. A discussão sobre admissibilidade deve aparecer posteriormente, com base nos resultados e nas propriedades do problema.
+Foram implementadas duas heurísticas para estimar a distância até o objetivo $G = (x_G, y_G)$: Manhattan, $h_M(n) = \vert{}x_n - x_G\vert{} + \vert{}y_n - y_G\vert{}$, e Euclidiana, $h_E(n) = \sqrt{(x_n - x_G)^2 + (y_n - y_G)^2}$~\cite{pearl1984}.
 
-\subsection{Problema das 8 rainhas}
-Descreva a representação de uma configuração, a função de avaliação $h(s)$, a definição da vizinhança e os critérios de parada do Hill Climbing. Explique também como os reinícios aleatórios foram realizados e como as sementes foram controladas.
+Como o menor custo de qualquer movimento é $1$, a heurística de Manhattan nunca superestima o custo real, sendo admissível e consistente. Já a Euclidiana satisfaz $h_E(n) \le h_M(n)$, sendo igualmente admissível, porém menos informada.
 
-\section{Metodologia experimental}
-Descreva o ambiente utilizado para os experimentos, a versão do Python e qualquer dependência relevante. Informe os mapas utilizados, as heurísticas avaliadas e a forma de obtenção das métricas.
+\subsection{Parte 2 - Busca Local no Problema das 8 Rainhas}
+O estado é um vetor $\text{board} \in \{0, \dots, 7\}^8$, no qual o índice representa a coluna e o valor armazenado representa a linha da rainha. A função de avaliação $h(s)$ conta o número de pares de rainhas que se atacam:
+\begin{equation}
+    h(s) = \sum_{i=0}^{6} \sum_{j=i+1}^{7} \left( [s[i] == s[j]] + [|s[i] - s[j]| == |i - j|] \right)
+\end{equation}
+Configurações com $h(s) = 0$ são soluções válidas.
 
-Para as 8 rainhas, indique explicitamente que foram executadas as sementes de 0 a 99 e que o Random-Restart Hill Climbing utilizou o limite estabelecido no enunciado.
+A vizinhança é gerada em ordem determinística (coluna $0 \dots 7$ e, para cada coluna, linha $0 \dots 7$ exceto a atual), totalizando $56$ vizinhos por estado. O Hill Climbing avalia todos os vizinhos e seleciona o primeiro de menor $h$; se $\min(h_{\text{vizinhos}}) < h_{\text{atual}}$ o movimento é aceito, caso contrário a busca termina. O Random Restart executa instâncias sucessivas a partir de um gerador \texttt{random.Random(seed)} compartilhado, até encontrar a solução ou esgotar o limite de 50 reinícios (51 tentativas).
 
-O relatório deve permitir que outra pessoa reproduza os resultados utilizando o repositório entregue. Informe neste parágrafo o endereço do repositório Git e a tag utilizada na entrega final.
+\section{Metodologia Experimental}
+Os experimentos foram executados em ambiente Linux com Python 3.12.3, utilizando \texttt{matplotlib}, \texttt{numpy} e \texttt{pandas} para gráficos e consolidação dos dados.
 
-\noindent\textbf{Repositório:} \url{https://...} \\
-\textbf{Tag da entrega final:} \texttt{entrega-final}.
+Na Parte 1, os algoritmos foram testados no mapa oficial de $8 \times 16$ (\texttt{data/mapa\_teste.txt}). O tempo de cada método é a mediana de 50 rodadas independentes medidas com \texttt{time.perf\_counter()}, excluindo operações de E/S. Na Parte 2, foram avaliadas 100 sementes (0 a 99) para o Hill Climbing e para o Random Restart, com limite de 50 reinícios.
+
+\textbf{Repositório e versão entregue.} O código-fonte, os testes automatizados e os scripts de suporte estão em \url{https://github.com/WilliamDLeao/Algoritmos-de-Busca-e-O-Problema-das-8-Rainhas.git}. A versão avaliada é a marcada pela tag \texttt{entrega-final}. O repositório é mantido privado até o encerramento da correção, com acesso concedido ao professor.
 
 \section{Resultados}
-\subsection{Parte 1 - Busca não informada e informada}
-A Tabela~\ref{tab:grid} deve ser preenchida com os resultados obtidos no mapa público de teste. Se os autores realizarem experimentos adicionais, apresente-os apenas quando ajudarem a responder às questões do trabalho.
 
-\begin{table}[H]
+\subsection{Parte 1 - Busca Não Informada e Informada}
+A Tabela~\ref{tab:grid} consolida as métricas obtidas no mapa público de testes.
+
+\begin{table}[!htb]
 \centering
-\caption{Resultados dos algoritmos de busca no mapa de teste.}
+\caption{Resultados dos algoritmos de busca no mapa de teste público.}
 \label{tab:grid}
 \resizebox{\textwidth}{!}{%
 \begin{tabular}{llrrrrrrr}
 \toprule
 Algoritmo & Heurística & Passos & Custo & Gerados & Expandidos & Pico fronteira & Memória & Tempo (ms) \\
 \midrule
-BFS     & -          & - & - & - & - & - & - & - \\
-DFS     & -          & - & - & - & - & - & - & - \\
-UCS     & -          & - & - & - & - & - & - & - \\
-Gulosa  & Manhattan  & - & - & - & - & - & - & - \\
-Gulosa  & Euclidiana & - & - & - & - & - & - & - \\
-A*      & Manhattan  & - & - & - & - & - & - & - \\
-A*      & Euclidiana & - & - & - & - & - & - & - \\
+BFS        & -           &     15 &   40.0 &      66 &         59 &              9 &      76 &      0.081 \\
+DFS        & -           &     15 &   40.0 &      21 &         15 &              6 &      21 &      0.023 \\
+UCS        & -           &     29 &   29.0 &      77 &         74 &              6 &      77 &      0.203 \\
+Gulosa     & Manhattan   &     15 &   40.0 &      21 &         15 &              6 &      21 &      0.037 \\
+Gulosa     & Euclidiana  &     15 &   40.0 &      21 &         15 &              6 &      21 &      0.036 \\
+A*         & Manhattan   &     29 &   29.0 &      60 &         43 &             17 &      58 &      0.127 \\
+A*         & Euclidiana  &     29 &   29.0 &      72 &         60 &             12 &      72 &      0.180 \\
 \bottomrule
 \end{tabular}}
 \end{table}
 
-Inclua pelo menos uma representação visual dos caminhos encontrada pelos algoritmos quando ela contribuir para a discussão. Não é necessário inserir uma figura para cada execução se isso apenas repetir informação.
+A Figura~\ref{fig:caminhos} mostra as trajetórias produzidas sobre o mapa ponderado: BFS, DFS e Busca Gulosa atravessam diretamente a zona de alto custo $M$ (linha superior), enquanto UCS e A* contornam a região pela porção inferior da grade. A Figura~\ref{fig:metricas_p1} compara nós gerados e expandidos, bem como número de ações versus custo total.
 
-\subsection{Parte 2 - Busca local e 8 rainhas}
-A Tabela~\ref{tab:queens} resume os experimentos obrigatórios com as sementes de 0 a 99.
-
-\begin{table}[H]
+\begin{figure}[!htb]
 \centering
-\caption{Resultados dos métodos de busca local no problema das 8 rainhas.}
+\includegraphics[width=0.78\textwidth]{figures/mapa_caminhos_comparacao.png}
+\caption{Caminhos encontrados pelos algoritmos no mapa de teste.}
+\label{fig:caminhos}
+\end{figure}
+
+\begin{figure}[!htb]
+\centering
+\includegraphics[width=0.85\textwidth]{figures/parte1_metricas_comparativas.png}
+\caption{Nós gerados/expandidos e número de ações versus custo total.}
+\label{fig:metricas_p1}
+\end{figure}
+
+\subsection{Parte 2 - Busca Local e 8 Rainhas}
+A Tabela~\ref{tab:queens} resume o desempenho nas $100$ execuções (sementes $0$ a $99$).
+
+\begin{table}[!htb]
+\centering
+\caption{Resultados da busca local no problema das 8 rainhas (100 sementes).}
 \label{tab:queens}
 \begin{tabularx}{\textwidth}{Xrr}
 \toprule
 Métrica & Hill Climbing & Random Restart \\
 \midrule
-Execuções & 100 & 100 \\
-Soluções encontradas & - & - \\
-Taxa de sucesso (\%) & - & - \\
-Média de iterações & - & - \\
-Mediana de iterações & - & - \\
-Média de estados avaliados & - & - \\
-Média de reinícios & N/A & - \\
-Máximo de reinícios & N/A & - \\
+Execuções                      &             100 &             100 \\
+Soluções encontradas           &              12 &             100 \\
+Taxa de sucesso (\%)           &           12.0\% &          100.0\% \\
+Média de iterações             &            3.28 &           24.72 \\
+Mediana de iterações           &             3.0 &            17.5 \\
+Média de estados avaliados     &          233.96 &         1770.64 \\
+Média de reinícios             &             N/A &            6.76 \\
+Máximo de reinícios            &             N/A &              42 \\
 \bottomrule
 \end{tabularx}
 \end{table}
 
-Apresente ainda pelo menos um caso de falha do Hill Climbing. Informe a semente, o estado inicial, o estado final, os valores inicial e final de $h(s)$ e explique por que nenhum movimento permitido produziu melhora.
+A Figura~\ref{fig:reinicios} mostra a distribuição de reinícios necessários, e a Figura~\ref{fig:convergencia_tabuleiro} apresenta a convergência de $h(s)$ e o tabuleiro no mínimo local da Semente 0.
 
-\section{Discussão}
-Esta é a seção central do relatório. Não se limite a repetir os números das tabelas. Explique os resultados à luz das propriedades dos algoritmos e responda explicitamente às questões do enunciado.
+\begin{figure}[!htb]
+\centering
+\includegraphics[width=0.58\textwidth]{figures/parte2_distribuicao_reinicios.png}
+\caption{Distribuição do número de reinícios necessários pelo Random Restart.}
+\label{fig:reinicios}
+\end{figure}
 
-A discussão deve contemplar, pelo menos:
+\subsubsection{Análise Detalhada de Falha do Hill Climbing}
+O Hill Climbing padrão falhou em $88$ das $100$ sementes ($88{,}0\%$). Caso da \textbf{Semente 0}:
 \begin{itemize}
-    \item diferença entre menor número de ações e menor custo;
-    \item comportamento de BFS, DFS e UCS no mapa ponderado;
-    \item desempenho e limitações da Busca Gulosa;
-    \item comparação entre UCS e A* em custo e número de expansões;
-    \item efeito das heurísticas Manhattan e Euclidiana;
-    \item admissibilidade das heurísticas;
-    \item diferença conceitual entre Busca Gulosa e Hill Climbing;
-    \item motivo das falhas do Hill Climbing e efeito do Random Restart;
-    \item completude e optimalidade das estratégias de busca nas condições adotadas no trabalho.
+    \item \textbf{Estado inicial:} $\text{board} = [6, 6, 0, 4, 7, 6, 4, 7]$, com $h(s_0) = 9$.
+    \item \textbf{Trajetória de $h(s)$:} $9 \rightarrow 6 \rightarrow 4 \rightarrow 3 \rightarrow 2$ (4 iterações aceitas, $281$ estados avaliados).
+    \item \textbf{Estado final:} $\text{board} = [6, 3, 5, 2, 1, 6, 4, 7]$, com $h(s) = 2$.
+    \item \textbf{Vizinhança:} entre os $56$ vizinhos do estado final, o menor valor foi $\min(h_{\text{vizinhos}}) = 2$. Como o algoritmo exige melhora estrita e não admite movimentos laterais, a busca estagna em um \textbf{mínimo local}.
 \end{itemize}
 
-Sempre que possível, associe uma afirmação a um resultado quantitativo obtido pelos autores.
+\begin{figure}[!htb]
+\centering
+\begin{minipage}{0.54\textwidth}
+    \centering
+    \includegraphics[width=\textwidth]{figures/parte2_convergencia_exemplos.png}
+\end{minipage}\hfill
+\begin{minipage}{0.44\textwidth}
+    \centering
+    \includegraphics[width=\textwidth]{figures/parte2_tabuleiro_minimo_local.png}
+\end{minipage}
+\caption{Evolução de $h(s)$ e tabuleiro no mínimo local da Semente 0.}
+\label{fig:convergencia_tabuleiro}
+\end{figure}
+
+\section{Discussão}
+Discutem-se a seguir os resultados à luz das 11 questões do enunciado.
+
+\paragraph{1. Menor número de ações versus menor custo na BFS.}
+A BFS encontrou o caminho com menos ações ($15$ passos), pois expande os nós por profundidade. Esse caminho, porém, \textbf{não} é o de menor custo ($40{,}0$): a BFS ignora os pesos e atravessa 5 células $M$ (custo 6 cada), enquanto o contorno pelo sul custa $29{,}0$.
+
+\paragraph{2. Divergência entre BFS e UCS em ambiente ponderado.}
+Com custo uniforme, a BFS é ótima em custo; com custos variáveis, sua ordenação por profundidade desconsidera o custo acumulado. A UCS expande pelo menor $g(n)$ e garante otimalidade para custos $c(s,a,s') \ge \epsilon > 0$, o que explica a solução de custo $29{,}0$ com $29$ passos.
+
+\paragraph{3. Influência da ordem de sucessores na DFS.}
+A DFS aprofunda o primeiro ramo disponível. Com a ordem Norte $\rightarrow$ Leste $\rightarrow$ Sul $\rightarrow$ Oeste, a partir de $(0,0)$ ela descarta o Norte (fora da grade) e segue para Leste ao longo de toda a primeira linha até o objetivo em $(0,15)$. Se o Sul precedesse o Leste, a DFS mergulharia pela parte inferior do mapa, com número de passos e expansões muito diferentes.
+
+\paragraph{4. Busca Gulosa: poucas expansões e custo elevado.}
+A Busca Gulosa usa apenas $h(n)$ e ignora $g(n)$. Na linha superior, a distância Manhattan decresce em $1$ a cada passo, e o algoritmo segue em linha reta pelo terreno $M$. Expandiu apenas $15$ nós, mas gerou solução subótima (custo $40{,}0$).
+
+\paragraph{5. Comparação entre UCS e A*.}
+Ambos chegaram ao custo ótimo ($29{,}0$). A UCS realizou $74$ expansões, explorando em todas as direções de baixo custo; o A* (Manhattan) realizou $43$, pois a heurística admissível direciona a busca ao objetivo e poda ramos irrelevantes, uma redução de $41{,}9\%$.
+
+\paragraph{6. Manhattan versus Euclidiana em Gulosa e A*.}
+Na Gulosa, ambas resultaram em $15$ expansões e custo $40{,}0$, pois ao longo da linha superior ambas decrescem de forma equivalente. No A*, a Euclidiana elevou as expansões de $43$ para $60$ ($+39{,}5\%$): como $h_E(n) \le h_M(n)$, ela é menos informada e aproxima o comportamento do A* ao da UCS.
+
+\paragraph{7. Admissibilidade das heurísticas.}
+Uma heurística é admissível se $h(n) \le h^*(n)$ para todo $n$. Como o agente se move apenas ortogonalmente e o menor custo de transição é $1$, vale $h^*(n) \ge h_M(n)$, logo $h_M$ é admissível; é também consistente, pois $h_M(n) \le c(n,a,n') + h_M(n')$. Como $h_E \le h_M \le h^*$, a Euclidiana também é admissível.
+
+\paragraph{8. Hill Climbing versus Busca Gulosa.}
+Ambos usam uma heurística para escolher o próximo passo, mas a Busca Gulosa mantém uma fronteira com todos os nós gerados e não explorados, permitindo \textit{backtracking} implícito. O Hill Climbing mantém apenas o estado corrente e sua vizinhança imediata, sem histórico nem fronteira, e portanto não consegue retroceder ao atingir um extremo local.
+
+\paragraph{9. Falha do Hill Climbing.}
+Sem movimentos laterais, o Hill Climbing falha por (i) \textbf{mínimos locais}, estados subótimos cujos vizinhos são todos piores (Semente 0, $h=2$), e (ii) \textbf{platôs e ombros}, regiões em que todos os vizinhos têm o mesmo $h$ e a busca é interrompida imediatamente.
+
+\paragraph{10. Efeito e limitações dos reinícios aleatórios.}
+Cada reinício amostra uma nova bacia de atração. Com probabilidade de sucesso por tentativa $p \approx 0{,}12$, a chance de sucesso em $k$ tentativas é $P(k) = 1 - (1-p)^k$; para $k = 51$, $P(51) \approx 0{,}9985$, compatível com os $100{,}0\%$ observados. Os reinícios, contudo, não eliminam a limitação do algoritmo base: cada trajetória continua presa em seus mínimos locais, e o custo cresce quando $p$ é muito pequeno.
+
+\paragraph{11. Completude e otimalidade.}
+A Tabela~\ref{tab:teoria} sintetiza as propriedades teóricas e os resultados empíricos.
+
+\begin{table}[!htb]
+\centering
+\caption{Propriedades teóricas e empíricas dos algoritmos avaliados.}
+\label{tab:teoria}
+\resizebox{\textwidth}{!}{%
+\begin{tabular}{lcccc}
+\toprule
+Algoritmo & Completo? & Ótimo em custo? & Custo no teste & Expansões no teste \\
+\midrule
+BFS         & Sim (espaço finito)       & Não (apenas em custo uniforme) & 40.0 & 59 \\
+DFS         & Sim (grafo com visitados) & Não                             & 40.0 & 15 \\
+UCS         & Sim ($c \ge \epsilon > 0$)& Sim                             & 29.0 & 74 \\
+Gulosa      & Sim (grafo finito)        & Não                             & 40.0 & 15 \\
+A* (Manh.)  & Sim                       & Sim (heurística admissível)     & 29.0 & 43 \\
+Hill Climb. & Não (mínimos locais)      & Não                             & N/A  & 3.28 iterações \\
+Rand. Rest. & Probabilisticamente ($k \to \infty$) & Não garantida        & N/A  & 24.72 iterações \\
+\bottomrule
+\end{tabular}}
+\end{table}
 
 \section{Conclusão}
-Sintetize os principais achados do trabalho. Indique quais estratégias foram mais adequadas em cada cenário e quais limitações foram observadas. Não introduza resultados novos nesta seção.
+Na navegação com custos heterogêneos, BFS, DFS e Busca Gulosa minimizam o número de ações (ou de expansões), mas não o custo. A UCS garantiu a otimalidade ao preço de mais expansões ($74$), enquanto o A* com Manhattan combinou custo ótimo ($29{,}0$) com menos expansões ($43$); a heurística Euclidiana, menos informada, exigiu $60$.
 
-\section*{Contribuições dos autores}
-Em trabalhos em dupla, descreva objetivamente a contribuição de cada integrante na implementação, experimentos, testes, análise e redação. Em trabalho individual, informe que todas as etapas foram realizadas pelo autor.
+No problema das 8 Rainhas, o Hill Climbing foi vulnerável a mínimos locais ($12{,}0\%$ de sucesso). O Random-Restart Hill Climbing contornou essa limitação com custo médio baixo ($6{,}76$ reinícios), atingindo $100{,}0\%$ de sucesso nas $100$ sementes.
 
-\section*{Declaração de uso de IA}
-O detalhamento do uso de ferramentas de Inteligência Artificial deve constar no arquivo \texttt{IA\_USAGE.md} entregue com o repositório. Nesta seção, escreva apenas uma síntese, por exemplo: ``Foram utilizadas ferramentas de IA para revisão textual e esclarecimento de mensagens de erro, conforme detalhado no arquivo IA\_USAGE.md''. Caso nenhuma ferramenta tenha sido utilizada, declare isso explicitamente.
+\section{Contribuições dos Autores}
+\begin{itemize}
+    \item \textbf{William D. Leão:} implementação dos algoritmos de busca em grade (BFS, DFS, UCS, Gulosa e A*), desenvolvimento das heurísticas e elaboração dos testes unitários.
+    \item \textbf{Danniel Holanda:} implementação da representação das 8 Rainhas, do Hill Climbing e do Random Restart, estruturação do script de experimentos e redação do relatório.
+\end{itemize}
+
+\section{Declaração de Uso de IA}
+Ferramentas de IA generativa foram utilizadas para apoio na análise de consistência de código, esclarecimento conceitual, estruturação de testes automatizados e formatação do documento LaTeX. Todo o conteúdo foi revisado e validado pelos autores. O detalhamento completo está no arquivo \texttt{IA\_USAGE.md}, entregue com o repositório.
 
 \begin{thebibliography}{99}
 
-\bibitem[Stuart and Norvig 2021]{russell2021}
+\bibitem[Russell e Norvig 2021]{russell2021}
 Russell, S. and Norvig, P. (2021). \textit{Artificial Intelligence: A Modern Approach}. Pearson, 4th edition.
 
-% Adicione aqui outras referências realmente consultadas. Todo material externo usado
-% na fundamentação, implementação ou discussão deve ser citado.
+\bibitem[Cormen et al. 2022]{cormen2022}
+Cormen, T.~H., Leiserson, C.~E., Rivest, R.~L., and Stein, C. (2022). \textit{Introduction to Algorithms}. MIT Press, 4th edition.
+
+\bibitem[Pearl 1984]{pearl1984}
+Pearl, J. (1984). \textit{Heuristics: Intelligent Search Strategies for Computer Problem Solving}. Addison-Wesley.
 
 \end{thebibliography}
 
